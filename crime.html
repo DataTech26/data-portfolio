@@ -76,8 +76,23 @@
   </section>
 
   <section class="card">
+    <h2>England vs Wales</h2>
+    <p>England has more than 18 times Wales's population, so raw counts are not comparable. Rates per 1,000 residents are the fair comparison.</p>
+    <div class="grid" id="ew-stats"></div>
+    <label>Chart view
+      <select id="ew-view">
+        <option value="total">Total recorded crime per 1,000 residents</option>
+        <option value="mix">Crime types per 1,000 residents</option>
+        <option value="forces">Welsh police forces vs England</option>
+      </select>
+    </label>
+    <div class="chart-wrap"><canvas id="ew-chart" role="img" aria-label="England and Wales comparison chart"></canvas></div>
+    <p class="small" id="ew-note"></p>
+  </section>
+
+  <section class="card">
     <h2>Where do we need more police?</h2>
-    <p>Crime per 1,000 residents shows <em>demand</em>, not <em>need</em>. Cleveland has the highest recorded crime rate of any force, and also recorded the highest knife-offence rate and homicide rate of any force in the year to March 2026. West Yorkshire has the highest rate of violence against the person. London has the largest absolute volume, including 28% of all knife-enabled crime.</p>
+    <p>Crime per 1,000 residents shows <em>demand</em>, not <em>need</em>. In the year to June 2026, West Yorkshire recorded 106.8 crimes per 1,000 residents and Greater Manchester 103.1, against an England and Wales average of 84.6. West Yorkshire's violence against the person rate was 44.5 per 1,000, compared with 31.4 in England as a whole. London has the largest absolute volume, including 28% of all knife-enabled crime.</p>
     <h3>How to turn this into a staffing decision with data</h3>
     <ol>
       <li><strong>Compare demand with capacity.</strong> Join crime rates to officer numbers per 1,000 residents (Home Office police workforce statistics). Forces with high crime and low officers per head are the first candidates for extra resource.</li>
@@ -91,7 +106,15 @@
   <section class="card">
     <h2>Where do we need ambulances, and how should they intervene?</h2>
     <div class="grid" id="amb-stats"></div>
-    <p>Violence with injury is the crime category most likely to need an ambulance. Police recorded 508,721 such offences in the year to June 2026, and 3,218 hospital admissions were for assault by a sharp object. I could not source ambulance response times by region for this page; the national figures above show the service is still slower than its life-threatening target.</p>
+    <p>Violence with injury is the crime category most likely to need an ambulance. Police recorded 508,721 such offences in the year to June 2026, and 3,218 hospital admissions were for assault by a sharp object. Regional ambulance response times are not included on this page; the national figures show the service is still slower than its life-threatening target. Knife crime is concentrated in a few forces (the Metropolitan Police, West Midlands and Greater Manchester account for 41%), which points to where injury demand is likely to be highest.</p>
+    <label>Ambulance chart view
+      <select id="amb-view">
+        <option value="c1">Life-threatening (Category 1) response time, England, 2026</option>
+        <option value="injury">Injury-related demand (log scale)</option>
+      </select>
+    </label>
+    <div class="chart-wrap"><canvas id="amb-chart" role="img" aria-label="Ambulance chart"></canvas></div>
+    <p class="small" id="amb-note"></p>
     <h3>How data can improve the response</h3>
     <ol>
       <li><strong>Overlay the two datasets.</strong> Map violence-with-injury and knife-crime hotspots (police.uk) against Category 1 and Category 2 response times by Integrated Care Board (NHS England ambulance management information). High injury demand plus slow response marks where extra vehicles or crews are most valuable.</li>
@@ -106,7 +129,7 @@
     <h2>Limitations</h2>
     <ul>
       <li>Police recorded crime is affected by changes in recording practice and reporting rates, so it is a better measure of police activity than of true crime levels. The ONS says the Crime Survey for England and Wales is the better guide to long-term trends.</li>
-      <li>The force chart mixes two sources (see note under the chart). Treat small differences between forces with caution.</li>
+      <li>The force chart shows only two forces, not a league table. Treat small differences between forces with caution.</li>
       <li>Rates per 1,000 residents can overstate crime in areas with many visitors or commuters, such as city centres.</li>
       <li>This page uses published summary figures. It does not analyse the raw police.uk street-level files; the script below does that.</li>
     </ul>
@@ -115,7 +138,7 @@
   <section class="card">
     <h2>How I Built This</h2>
     <ol>
-      <li><strong>Data:</strong> I collected published figures from ONS (Crime in England and Wales, year ending June 2026), Home Office force-level rates reported for year ending March 2026, and NHS England ambulance statistics. All numbers are in the <code>DATA</code> block of this page's source.</li>
+      <li><strong>Data:</strong> I collected published figures from ONS (Crime in England and Wales, year ending June 2026), the ONS Police Force Area data tables (year ending June 2026), and NHS England ambulance statistics. All numbers are in the <code>DATA</code> block of this page's source.</li>
       <li><strong>Raw data:</strong> [Describe here how you used police.uk downloads with <code>process_police_uk.py</code>, e.g. which months and forces you included, what you cleaned.]</li>
       <li><strong>AI-assisted build:</strong> I used an AI assistant to write the HTML and Chart.js code, then checked every figure against its source. Shares in the findings are calculated by code from the data.</li>
       <li><strong>Deployment:</strong> Single file hosted free on GitHub Pages.</li>
@@ -126,9 +149,9 @@
     <h2>Sources</h2>
     <ul class="small">
       <li>ONS, <a href="https://www.ons.gov.uk/peoplepopulationandcommunity/crimeandjustice/bulletins/crimeinenglandandwales/yearendingjune2026">Crime in England and Wales: year ending June 2026</a> (released 22 October 2026). Contains public sector information licensed under the Open Government Licence v3.0.</li>
-      <li>Home Office figures for year ending March 2026 as reported in <a href="https://uk.news.yahoo.com/middlesbrough-uk-highest-crime-rate-135918917.html">Middlesbrough has the UK's highest crime rate</a> (Cleveland and England and Wales rates).</li>
-      <li>Statista / ONS, <a href="https://www.statista.com/statistics/866788/crime-rate-england-and-wales-by-region/">Crime rate per 1,000 population by police force area, 2025/26</a> (West Yorkshire and Greater Manchester rates).</li>
-      <li>NHS England, <a href="https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/11/20261112-AQI-Stats-Note-dgf7k.pdf">Ambulance Quality Indicators statistical note, 12 November 2026</a>, and <a href="https://nhsproviders.org/resources/nhs-activity-tracker-march-2026/ambulance-sector">NHS Providers activity tracker, March 2026</a>.</li>
+      <li>ONS, <a href="https://www.ons.gov.uk/peoplepopulationandcommunity/crimeandjustice/datasets/policeforceareadatatables">Crime in England and Wales: Police Force Area data tables, year ending June 2026</a> (Tables P1 and P3; released 22 October 2026). Source of all force-level and England vs Wales figures. Contains public sector information licensed under the Open Government Licence v3.0.</li>
+      
+      <li>NHS England, <a href="https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/11/20261112-AQI-Stats-Note-dgf7k.pdf">Ambulance Quality Indicators statistical note, 12 November 2026</a>, <a href="https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/06/20260611-AQI-Stats-Note-k58VJ.pdf">11 June 2026</a>, <a href="https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/08/20260813-AQI-Stats-Note-sd5eh.pdf">13 August 2026</a>, and <a href="https://nhsproviders.org/resources/nhs-activity-tracker-march-2026/ambulance-sector">NHS Providers activity tracker, March 2026</a>.</li>
       <li>Raw data to explore further: <a href="https://data.police.uk/data/">data.police.uk</a> and <a href="https://www.ons.gov.uk/peoplepopulationandcommunity/crimeandjustice/datasets/policeforceareadatatables">ONS Police Force Area data tables</a>.</li>
     </ul>
   </section>
@@ -137,12 +160,11 @@
 <script>
 // ---------------- DATA (all figures from the sources listed above) ----------------
 const DATA = {
-  // Recorded crimes per 1,000 population, 2025/26 (see source note)
+  // Recorded crimes per 1,000 population, year ending June 2026 (ONS Police Force Area data tables, Table P3)
   forceRates: [
-    { force: "Cleveland",         rate: 123.4, src: "Home Office, YE Mar 2026" },
-    { force: "West Yorkshire",    rate: 107.9, src: "ONS via Statista, 2025/26" },
-    { force: "Greater Manchester",rate: 103.7, src: "ONS via Statista, 2025/26" },
-    { force: "England & Wales avg",rate: 84.7, src: "Home Office, YE Mar 2026" }
+    { force: "West Yorkshire",    rate: 106.8, src: "ONS PFA tables, YE Jun 2026" },
+    { force: "Greater Manchester",rate: 103.1, src: "ONS PFA tables, YE Jun 2026" },
+    { force: "England & Wales avg",rate: 84.6, src: "ONS PFA tables, YE Jun 2026" }
   ],
   // Police recorded offences, England and Wales, year ending June 2026
   offences: [
@@ -160,9 +182,12 @@ const DATA = {
   // Knife-enabled offences, year ending June 2026
   knifeTotal: 48615,
   knifeByForce: [["Metropolitan Police", 13748], ["West Midlands", 3640], ["Greater Manchester", 2783]],
+  // England vs Wales, year ending June 2026 (ONS Police Force Area data tables, Tables P1 and P3)
+  ew: {"England": {"pop": 58834800, "total": 4899710, "rate": 83.28, "cats": {"Violence with injury": 8.14, "Violence without injury": 13.28, "Stalking and harassment": 9.91, "Sexual offences": 3.49, "Robbery": 1.44, "Burglary": 3.64, "Vehicle offences": 5.1, "Shoplifting": 8.34, "Criminal damage and arson": 7.15, "Drug offences": 3.61, "Public order offences": 6.79}, "vap": 31.37}, "Wales": {"pop": 3175200, "total": 252874, "rate": 79.64, "cats": {"Violence with injury": 8.18, "Violence without injury": 12.46, "Stalking and harassment": 12.34, "Sexual offences": 3.68, "Robbery": 0.55, "Burglary": 2.52, "Vehicle offences": 3.5, "Shoplifting": 7.28, "Criminal damage and arson": 8.1, "Drug offences": 2.85, "Public order offences": 9.05}, "vap": 33.03}, "ew_rate": 84.61, "forces": [["Dyfed-Powys", 68.02], ["North Wales", 74.72], ["South Wales", 79.02], ["Gwent", 96.85]], "wy": {"rate": 106.84, "vap": 44.5}, "gm": {"rate": 103.11}},
   // Other
   homicides: 512, firearms: 5065, violenceInjury: 508721, sharpAdmissions: 3218,
   // Ambulance (England)
+  c1Months: [["Jan",488],["Feb",470],["May",472],["Jul",480],["Sep",479],["Oct",479]], // mean seconds
   c1MeanOct2026: "7:59", c1Standard: "7:00", c2MeanFeb2026: "28:57", c2TempTarget: "30:00", c2Standard: "18:00"
 };
 // ----------------------------------------------------------------------------------
@@ -179,7 +204,7 @@ const injShare = DATA.violenceInjury / sum(DATA.offences.map(o=>o[1])) * 100;
 
 // Stat cards
 document.getElementById("stats").innerHTML = [
-  [topForce.rate + " per 1,000", `Highest force rate: ${topForce.force}`],
+  [topForce.rate + " per 1,000", `Highest of the forces shown: ${topForce.force}`],
   [(topForce.rate/avgForce.rate).toFixed(2) + "x", `${topForce.force} vs England and Wales average (${avgForce.rate})`],
   [fmt(DATA.knifeTotal), "Knife-enabled offences (YE Jun 2026)"],
   [fmt(DATA.homicides), "Homicides recorded (YE Jun 2026)"]
@@ -192,12 +217,22 @@ document.getElementById("amb-stats").innerHTML = [
   [fmt(DATA.sharpAdmissions), "Hospital admissions: assault by sharp object"]
 ].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
 
+// England vs Wales helpers
+const E = DATA.ew.England, W = DATA.ew.Wales;
+const pctDiff = (a,b) => ((a/b-1)*100);
+function ewFinding(){
+  const lo = pctDiff(W.rate,E.rate);
+  const sh = pctDiff(W.cats["Stalking and harassment"], E.cats["Stalking and harassment"]);
+  return `Per head of population, Wales recorded <strong>${Math.abs(lo).toFixed(0)}% ${lo<0?"less":"more"}</strong> crime than England (${W.rate.toFixed(1)} vs ${E.rate.toFixed(1)} per 1,000), but more stalking and harassment (+${sh.toFixed(0)}%) and less robbery (${pctDiff(W.cats.Robbery,E.cats.Robbery).toFixed(0)}%).`;
+}
+
 // Findings (calculated)
 document.getElementById("findings").innerHTML = [
-  `<strong>${topForce.force}</strong> has the highest recorded crime rate (${topForce.rate} per 1,000), about ${((topForce.rate/avgForce.rate-1)*100).toFixed(0)}% above the England and Wales average of ${avgForce.rate}.`,
+  `<strong>${topForce.force}</strong> has the highest recorded crime rate of the forces shown (${topForce.rate} per 1,000), about ${((topForce.rate/avgForce.rate-1)*100).toFixed(0)}% above the England and Wales average of ${avgForce.rate}.`,
   `The Metropolitan Police recorded <strong>${(DATA.knifeByForce[0][1]/DATA.knifeTotal*100).toFixed(0)}%</strong> of knife-enabled offences; with West Midlands and Greater Manchester the three forces account for ${(sum(DATA.knifeByForce.map(k=>k[1]))/DATA.knifeTotal*100).toFixed(0)}%.`,
   `Violence without injury is the largest offence group shown (${fmt(topOffence[1])}); violence with injury makes up ${injShare.toFixed(0)}% of the offences charted, and is the group most likely to need an ambulance.`,
-  `Ambulance mean response for life-threatening (Category 1) calls was ${DATA.c1MeanOct2026} in October 2026, still slower than the ${DATA.c1Standard} standard.`
+  `Ambulance mean response for life-threatening (Category 1) calls was ${DATA.c1MeanOct2026} in October 2026, still slower than the ${DATA.c1Standard} standard.`,
+  ewFinding()
 ].map(t=>`<li>${t}</li>`).join("");
 
 // Chart
@@ -209,7 +244,7 @@ function draw(){
   if (v === "force") {
     labels = DATA.forceRates.map(f=>f.force); values = DATA.forceRates.map(f=>f.rate);
     label = "Recorded crimes per 1,000 residents"; title = "per 1,000 residents";
-    note = "Sources differ by bar: " + DATA.forceRates.map(f=>`${f.force} (${f.src})`).join("; ") + ". Only forces with a sourced 2025/26 rate are shown; this is not a full league table.";
+    note = "Recorded crimes per 1,000 residents, excluding fraud, year ending June 2026 (ONS Police Force Area data tables). The England and Wales average includes British Transport Police. Only two forces are shown; this is not a league table.";
   } else if (v === "offence") {
     labels = DATA.offences.map(o=>o[0]); values = DATA.offences.map(o=>o[1]);
     label = "Police recorded offences, YE June 2026"; title = "offences";
@@ -234,6 +269,73 @@ function draw(){
 }
 document.getElementById("view").addEventListener("change", draw);
 draw();
+
+// England vs Wales chart
+document.getElementById("ew-stats").innerHTML = [
+  [fmt(E.total), "Recorded crimes, England (YE Jun 2026)"],
+  [fmt(W.total), "Recorded crimes, Wales (YE Jun 2026)"],
+  [E.rate.toFixed(1), "England: crimes per 1,000 residents"],
+  [W.rate.toFixed(1), "Wales: crimes per 1,000 residents"]
+].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
+const COL_E = "#2f6fed", COL_W = "#d6436e";
+let ewChart;
+function drawEW(){
+  const v = document.getElementById("ew-view").value;
+  let cfg, note;
+  const base = { responsive:true, maintainAspectRatio:false };
+  if (v === "total") {
+    const labels = ["England","Wales","England & Wales (incl. British Transport Police)"];
+    const vals = [E.rate, W.rate, DATA.ew.ew_rate];
+    cfg = { type:"bar", data:{ labels, datasets:[{ label:"Crimes per 1,000 residents", data:vals, backgroundColor:[COL_E,COL_W,"#8a8f98"] }] },
+      options:{ ...base, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>`${c.parsed.y.toFixed(1)} per 1,000` } } }, scales:{ y:{ beginAtZero:true, title:{display:true,text:"per 1,000 residents"} } } } };
+    note = "Total police recorded crime excluding fraud, year ending June 2026. The England and Wales figure includes British Transport Police, so it is slightly higher than either country alone.";
+  } else if (v === "mix") {
+    const cats = Object.keys(E.cats);
+    cfg = { type:"bar", data:{ labels:cats, datasets:[
+        { label:"England", data:cats.map(c=>E.cats[c]), backgroundColor:COL_E },
+        { label:"Wales", data:cats.map(c=>W.cats[c]), backgroundColor:COL_W } ] },
+      options:{ ...base, indexAxis:"y", plugins:{ tooltip:{ callbacks:{ label:c=>`${c.dataset.label}: ${c.parsed.x.toFixed(1)} per 1,000` } } }, scales:{ x:{ beginAtZero:true, title:{display:true,text:"per 1,000 residents"} } } } };
+    note = "Selected, non-overlapping offence types, year ending June 2026. Not every category is shown (theft from the person, bicycle theft, other theft, weapons possession and miscellaneous offences are omitted), so the bars do not add up to the total.";
+  } else {
+    const rows = [...DATA.ew.forces.map(f=>[f[0],f[1],COL_W]), ["Wales (all)",W.rate,COL_W], ["England",E.rate,COL_E]];
+    cfg = { type:"bar", data:{ labels:rows.map(r=>r[0]), datasets:[{ label:"Crimes per 1,000 residents", data:rows.map(r=>r[1]), backgroundColor:rows.map(r=>r[2]) }] },
+      options:{ ...base, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:c=>`${c.parsed.y.toFixed(1)} per 1,000` } } }, scales:{ y:{ beginAtZero:true, title:{display:true,text:"per 1,000 residents"} } } } };
+    note = "The four Welsh police forces, year ending June 2026. Gwent is the only Welsh force above the England rate. Differences between forces partly reflect urban or rural areas and how crime is recorded.";
+  }
+  document.getElementById("ew-note").textContent = note;
+  if (ewChart) ewChart.destroy();
+  ewChart = new Chart(document.getElementById("ew-chart"), cfg);
+}
+document.getElementById("ew-view").addEventListener("change", drawEW);
+drawEW();
+
+// Ambulance chart
+const mmss = s => Math.floor(s/60) + ":" + String(Math.round(s%60)).padStart(2,"0");
+let ambChart;
+function drawAmb(){
+  const v = document.getElementById("amb-view").value;
+  let cfg, note;
+  if (v === "c1") {
+    cfg = { type:"line", data:{ labels: DATA.c1Months.map(m=>m[0]), datasets:[
+      { label:"Mean Category 1 response", data: DATA.c1Months.map(m=>m[1]), borderColor:"#2f6fed", backgroundColor:"#2f6fed", tension:.2 },
+      { label:"7-minute standard", data: DATA.c1Months.map(()=>420), borderColor:"#c2410c", borderDash:[6,4], pointRadius:0 }
+    ]}, options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ tooltip:{ callbacks:{ label: c => `${c.dataset.label}: ${mmss(c.parsed.y)}` } } },
+      scales:{ y:{ min:360, max:540, title:{display:true,text:"minutes:seconds"}, ticks:{ callback: v => mmss(v) } } } } };
+    note = "Mean response time for life-threatening calls in England, for the months with a published figure (Jan, Feb, May, Jul, Sep, Oct 2026). Other months are not shown. Sources: NHS England statistical notes and NHS Providers.";
+  } else {
+    const rows = [["Violence with injury (offences)", DATA.violenceInjury],["Knife-enabled offences", DATA.knifeTotal],["Firearms offences", DATA.firearms],["Hospital admissions: assault by sharp object", DATA.sharpAdmissions],["Homicides", DATA.homicides]];
+    cfg = { type:"bar", data:{ labels: rows.map(r=>r[0]), datasets:[{ label:"Count, YE June 2026", data: rows.map(r=>r[1]), backgroundColor: palette }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: c => fmt(c.parsed.y) } } },
+        scales:{ y:{ type:"logarithmic", title:{display:true,text:"count (log scale)"} } } } };
+    note = "England and Wales, year ending June 2026. Log scale, because the counts differ by a factor of 1,000. Offences and hospital admissions are different measures and overlap; do not add them together.";
+  }
+  document.getElementById("amb-note").textContent = note;
+  if (ambChart) ambChart.destroy();
+  ambChart = new Chart(document.getElementById("amb-chart"), cfg);
+}
+document.getElementById("amb-view").addEventListener("change", drawAmb);
+drawAmb();
 </script>
 </body>
 </html>
