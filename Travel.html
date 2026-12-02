@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UK Public Transport Snapshot</title>
+<meta name="description" content="Rail punctuality, station usage and London journeys, built from official ORR and TfL publications with automated data checks.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg:#f4f6f9; --card:#ffffff; --text:#13203a; --muted:#56637a; --border:#dde3ec;
+    --accent:#0a6a96; --accent-soft:#e6f2f8; --warn:#b3261e; --ok:#17794a;
+    --s1:#0a6a96; --s2:#e07a1f; --s3:#6a4c93; --s4:#2a9d8f; --s5:#9aa7b8;
+    --grid:rgba(19,32,58,.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0e1520; --card:#162030; --text:#e8eef7; --muted:#9fb0c6; --border:#26354a;
+      --accent:#5bb8e6; --accent-soft:#12293a; --warn:#ff8a80; --ok:#5fd39a;
+      --s1:#5bb8e6; --s2:#f2a65a; --s3:#b79be0; --s4:#5fd0c3; --s5:#6f7f95;
+      --grid:rgba(232,238,247,.12);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:980px; margin:0 auto; padding:24px 16px 48px; }
+  header h1 { font-size:clamp(1.7rem,4vw,2.4rem); line-height:1.15; margin:0 0 8px; }
+  .lede { color:var(--muted); font-size:1.05rem; margin:0 0 6px; max-width:62ch; }
+  .byline { color:var(--muted); font-size:.9rem; margin:0 0 24px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin-bottom:28px; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .kpi .num { font-size:2rem; font-weight:700; line-height:1.1; color:var(--accent); }
+  .kpi .lbl { font-size:.9rem; color:var(--muted); margin-top:4px; }
+  .kpi .chg { font-size:.85rem; margin-top:6px; font-weight:600; }
+  .up { color:var(--ok); } .down { color:var(--warn); }
+  section.card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:24px; }
+  section.card h2 { margin:0 0 4px; font-size:1.35rem; }
+  .sub { color:var(--muted); margin:0 0 14px; font-size:.95rem; }
+  .findings { background:var(--accent-soft); border-left:4px solid var(--accent); border-radius:8px; padding:12px 16px; margin-bottom:16px; }
+  .findings h3 { margin:0 0 6px; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); }
+  .findings ul { margin:0; padding-left:18px; }
+  .findings li { margin:4px 0; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:10px; }
+  .controls label { font-weight:600; font-size:.9rem; }
+  select { font:inherit; padding:7px 10px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); max-width:100%; }
+  .chart { position:relative; height:370px; }
+  select:disabled { opacity:.45; cursor:not-allowed; }
+  .controls .pair { display:flex; align-items:center; gap:8px; }
+  @media (max-width:600px) { .controls .pair { width:100%; } .controls .pair select { flex:1; min-width:0; } }
+  .note { color:var(--muted); font-size:.85rem; margin:8px 0 0; }
+  .src { color:var(--muted); font-size:.82rem; margin:12px 0 0; }
+  a { color:var(--accent); }
+  details { margin-top:12px; }
+  summary { cursor:pointer; font-weight:600; font-size:.9rem; }
+  .tblwrap { overflow-x:auto; margin-top:8px; }
+  table { border-collapse:collapse; width:100%; font-size:.85rem; }
+  th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th { color:var(--muted); font-weight:600; }
+  td.ok { color:var(--ok); font-weight:700; } td.fail { color:var(--warn); font-weight:700; }
+  .build h2 { margin-top:0; }
+  .build h3 { margin:18px 0 6px; font-size:1rem; }
+  .build ol, .build ul { padding-left:20px; margin:6px 0; }
+  .build li { margin:4px 0; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:.85rem; font-weight:700; background:var(--accent-soft); color:var(--accent); }
+  footer { color:var(--muted); font-size:.82rem; }
+  footer ul { padding-left:18px; }
+  #chartError { display:none; background:var(--accent-soft); border:1px solid var(--border); padding:12px; border-radius:8px; margin-bottom:16px; }
+  @media (max-width:600px) { .chart { height:320px; } section.card { padding:14px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>UK public transport snapshot</h1>
+  <p class="lede">Four questions, three official sources: how punctual is Britain's rail network, which operators are most punctual, which stations are busiest, and how are Londoners travelling?</p>
+  <p class="byline">Portfolio project by <strong>Your Name</strong> &middot; Figures checked 2 December 2026 &middot; Latest data available at that date</p>
+</header>
+
+<div id="chartError">The charting library could not be loaded, so charts are not shown. The data tables under each section still work.</div>
+
+<div class="kpis" id="kpis"></div>
+
+<!-- 1. RAIL -->
+<section class="card" id="rail">
+  <h2>1. How punctual are Britain's trains?</h2>
+  <p class="sub">National punctuality and reliability, five most recent quarters (April 2025 to June 2026)</p>
+  <div class="findings">
+    <h3>Key findings</h3>
+    <ul>
+      <li>Between 81.5% and 86.4% of station stops were reached within three minutes of schedule; Oct&ndash;Dec 2025 was the weakest quarter.</li>
+      <li>Apr&ndash;Jun 2026 was worse than a year earlier on all four headline measures: Time to 3 fell 1.3 points to 85.0% and cancellations rose 0.9 points to 4.1%.</li>
+      <li>There were 17 severely disrupted days (5% or more of trains cancelled) against 6 a year earlier, and only 3 of 25 operators improved their punctuality.</li>
+    </ul>
+  </div>
+  <div class="controls">
+    <label for="railSel">Measure</label>
+    <select id="railSel">
+      <option value="time3">Time to 3 (% of station stops)</option>
+      <option value="onTime">On Time (% of station stops)</option>
+      <option value="ppm">Public Performance Measure (% of trains)</option>
+      <option value="cancellations">Cancellations (% of planned trains)</option>
+      <option value="severe">Severely disrupted days</option>
+      <option value="operators">Operators with better punctuality than a year earlier</option>
+    </select>
+  </div>
+  <div class="chart"><canvas id="railChart" role="img" aria-label="Rail punctuality by quarter"></canvas></div>
+  <p class="note" id="railNote"></p>
+  <details><summary>View data table</summary><div class="tblwrap" id="railTbl"></div></details>
+  <p class="src">Source: Office of Rail and Road (ORR), Passenger rail performance releases for April&ndash;June 2025 to April&ndash;June 2026, Open Government Licence v3.0. Figures are as published in each release and are provisional. Changes in brackets are ORR's reported change against the same quarter a year earlier, in percentage points. Operator-level figures, from <a href="https://dataportal.orr.gov.uk/statistics/performance/passenger-rail-performance/table-3133-train-punctuality-at-recorded-station-stops-by-operator/">ORR Table 3133</a>, are in the next section.</p>
+</section>
+
+<!-- 2. OPERATORS -->
+<section class="card" id="operators">
+  <h2>2. Which train operators are most punctual?</h2>
+  <p class="sub">Share of station stops reached within three minutes of schedule (Time to 3), by operator</p>
+  <div class="findings">
+    <h3>Key findings</h3>
+    <ul id="opFindings"></ul>
+  </div>
+  <div class="controls">
+    <span class="pair"><label for="opView">View</label>
+    <select id="opView">
+      <option value="rank">Ranking for a quarter</option>
+      <option value="change">Change on the same quarter a year earlier</option>
+      <option value="trend">Trend for one operator</option>
+    </select></span>
+    <span class="pair"><label for="opQtr">Quarter</label>
+    <select id="opQtr"></select></span>
+    <span class="pair"><label for="opSel">Operator</label>
+    <select id="opSel"></select></span>
+  </div>
+  <div class="chart" id="opChartBox"><canvas id="opChart" role="img" aria-label="Operator punctuality"></canvas></div>
+  <p class="note" id="opNote"></p>
+  <details><summary>View data table</summary><div class="tblwrap" id="opTbl"></div></details>
+  <p class="src">Source: ORR, <a href="https://dataportal.orr.gov.uk/statistics/performance/passenger-rail-performance/table-3133-train-punctuality-at-recorded-station-stops-by-operator/">Table 3133: Train punctuality at recorded station stops by operator</a> (quarterly), published 17 September 2026, Open Government Licence v3.0. Apr&ndash;Jun 2026 is provisional. Great Britain is ORR's national figure. Operators run very different services, so rankings are not like-for-like. Lumo (West Coast) began on 25 May 2026, so its latest figure covers about five weeks. Greater Thameslink Railway was Govia Thameslink Railway until 31 May 2026; ORR shows its history under the current name.</p>
+</section>
+
+<!-- 3. STATIONS -->
+<section class="card" id="stations">
+  <h2>3. Which stations are busiest?</h2>
+  <p class="sub">Estimated annual entries and exits, April 2024 to March 2026</p>
+  <div class="findings">
+    <h3>Key findings</h3>
+    <ul>
+      <li>London Liverpool Street became the first station above 100 million entries and exits (102.7m in 2025/26, up from 98.0m) and was Britain's busiest for a fourth year.</li>
+      <li>Paddington (72.9m) overtook Waterloo (71.6m) for second place. Four of the top five grew; Tottenham Court Road dipped 1.3%.</li>
+      <li>Birmingham New Street, the busiest outside London, reached 38.8m (up 6.0%), roughly 38% of Liverpool Street's volume.</li>
+      <li>Rail journeys across Great Britain rose about 6% to 1,829 million.</li>
+    </ul>
+  </div>
+  <div class="controls">
+    <label for="stSel">View</label>
+    <select id="stSel">
+      <option value="top5">Five busiest stations in Great Britain</option>
+      <option value="outside">Busiest stations outside London, by nation</option>
+      <option value="flows">Busiest station-to-station flows, 2025/26</option>
+    </select>
+  </div>
+  <div class="chart"><canvas id="stChart" role="img" aria-label="Station usage"></canvas></div>
+  <p class="note" id="stNote"></p>
+  <details><summary>View data table</summary><div class="tblwrap" id="stTbl"></div></details>
+  <p class="src">Source: ORR, Estimates of station usage, April 2025 to March 2026 (published 19 November 2026) and April 2024 to March 2025 (published 4 December 2025), Open Government Licence v3.0. These are estimates based mainly on ticket sales, and ORR cautions that methodology changes mean figures are not always comparable between years.</p>
+</section>
+
+<!-- 4. TFL -->
+<section class="card" id="tfl">
+  <h2>4. How are Londoners travelling?</h2>
+  <p class="sub">Transport for London passenger journeys by mode, financial years 2022/23 to 2025/26 (millions)</p>
+  <div class="findings">
+    <h3>Key findings</h3>
+    <ul>
+      <li>TfL recorded 3,529 million journeys in 2025/26, 59 million (1.6%) fewer than in 2024/25.</li>
+      <li>The fall came from buses (down 61m, 3.3%) and the Underground (down 12m, 1.0%), partly offset by the Elizabeth line (up 11m, 4.8%) and rail (up 3m).</li>
+      <li>Buses are still about half of all TfL journeys (50.5%) and the Underground about a third (34.1%).</li>
+    </ul>
+  </div>
+  <div class="controls">
+    <label for="tflSel">View</label>
+    <select id="tflSel">
+      <option value="modes">Journeys by mode, 2022/23 to 2025/26</option>
+      <option value="change">Change on previous year, 2025/26</option>
+    </select>
+  </div>
+  <div class="chart"><canvas id="tflChart" role="img" aria-label="TfL journeys by mode"></canvas></div>
+  <p class="note" id="tflNote"></p>
+  <details><summary>View data table</summary><div class="tblwrap" id="tflTbl"></div></details>
+  <p class="src">Source: Transport for London, Quarterly performance report, Quarter 4 2025/26 (unaudited), &copy; Transport for London. &ldquo;Rail&rdquo; combines DLR, London Overground and London Trams. The Elizabeth line opened in May 2022, so 2022/23 covers its start-up period.</p>
+</section>
+
+<!-- BUILD NOTES -->
+<section class="card build" id="build">
+  <h2>How this page was built</h2>
+  <ol>
+    <li><strong>Chose official sources.</strong> Three public sources with clear definitions: ORR passenger rail performance (the headline releases, plus the Table 3133 spreadsheet for operators), ORR estimates of station usage, and TfL's quarterly performance report.</li>
+    <li><strong>Prepared a small summary dataset.</strong> Headline figures were taken from the published releases into one data object in this file (under a thousand values), rather than loading raw files, so the page stays fast.</li>
+    <li><strong>Cleaned the operator table.</strong> Table 3133 holds 33 differently labelled series across 49 quarters (April 2014 to June 2026). I kept the 25 current operators for the latest 17 quarters, set aside the Great Britain, England and Wales and Scotland aggregates (Great Britain is used as the benchmark), merged rows whose names carried footnote markers (for example &ldquo;Elizabeth line [note 3]&rdquo;), and removed the [p] provisional marker from the quarter label.</li>
+    <li><strong>Reconciled the numbers.</strong> Checks run in your browser every time the page loads (see below). For example, each quarter's figure minus ORR's reported year-on-year change must equal the figure published in the earlier release.</li>
+    <li><strong>Built and published for free.</strong> Chart.js draws the charts from a single HTML file hosted on GitHub Pages, with no server or paid software.</li>
+    <li><strong>AI-assisted, human-checked.</strong> An AI assistant helped locate the publications and draft the page code. Every figure should be checked against the linked source documents before publishing.</li>
+  </ol>
+
+  <h3>Automated data checks <span class="pill" id="checkPill"></span></h3>
+  <details><summary>Show all checks</summary><div class="tblwrap" id="checkTbl"></div></details>
+
+  <h3>Limitations</h3>
+  <ul>
+    <li>Operator comparisons are not like-for-like: operators run very different services (long-distance, commuter, sleeper), and ORR advises caution when comparing them. The latest quarter (Apr&ndash;Jun 2026) is provisional and may be revised.</li>
+    <li>For Oct&ndash;Dec 2025 ORR reports 11 operators improving. The table gives 10 when changes are rounded to one decimal place and 11 on unrounded values, so the automated check allows a difference of one.</li>
+    <li>ORR moved its headline punctuality measure from On Time to Time to 3, so quarterly series for older measures are less commonly quoted.</li>
+    <li>Only five quarters are shown, so seasonal patterns (for example weaker autumn punctuality) are indicative, not conclusive.</li>
+    <li>Station usage is estimated from ticket sales; TfL figures are unaudited; mode totals can differ from the published total by 1 million because of rounding.</li>
+    <li>ORR's Jul&ndash;Sep 2025 release text reports PPM up 0.2 points on a year earlier, while one chart caption says it was lower. The text agrees with the earlier release (85.2% to 85.4%), so the text figure is used.</li>
+  </ul>
+</section>
+
+<footer>
+  <p><strong>Sources and licences</strong></p>
+  <ul>
+    <li>ORR passenger rail performance: <a href="https://dataportal.orr.gov.uk/media/w0bg30gk/performance-stats-release-2025-26-apr-jun.pdf">Apr&ndash;Jun 2025</a>, <a href="https://dataportal.orr.gov.uk/media/ebmnxxih/performance-stats-release-jul-sep-2025.pdf">Jul&ndash;Sep 2025</a>, <a href="https://dataportal.orr.gov.uk/media/0rac45uh/performance-stats-release-oct-dec-2025.pdf">Oct&ndash;Dec 2025</a>, <a href="https://dataportal.orr.gov.uk/media/4pmhex4x/performance-stats-release-jan-mar-2026.pdf">Jan&ndash;Mar 2026</a>, <a href="https://dataportal.orr.gov.uk/media/ndjpawzn/performance-stats-release-2026-27-apr-jun.pdf">Apr&ndash;Jun 2026</a>. Cross-checks: <a href="https://dataportal.orr.gov.uk/media/zvwf0eux/performance_stats_release_2024-25_q2.pdf">Jul&ndash;Sep 2024</a>, <a href="https://dataportal.orr.gov.uk/media/p41ee2qs/performance_stats_release_2024-25_q3.pdf">Oct&ndash;Dec 2024</a>, <a href="https://dataportal.orr.gov.uk/media/1i5dwlkv/passenger-performance-jan-mar-2025.pdf">Jan&ndash;Mar 2025</a>.</li>
+    <li>ORR <a href="https://dataportal.orr.gov.uk/statistics/performance/passenger-rail-performance/table-3133-train-punctuality-at-recorded-station-stops-by-operator/">Table 3133: Train punctuality at recorded station stops by operator</a>, published 17 September 2026, accessed 2 December 2026.</li>
+    <li>ORR station usage: <a href="https://dataportal.orr.gov.uk/media/pwshvlbd/station-usage-2025-26-statistical-release.pdf">April 2025 to March 2026</a>, <a href="https://dataportal.orr.gov.uk/media/msigcn24/station-usage-2024-25-statistical-release.pdf">April 2024 to March 2025</a>, and the ORR <a href="https://www.orr.gov.uk/search-news/london-liverpool-street-becomes-first-british-railway-station-surpass-100-million">press release of 19 November 2026</a>.</li>
+    <li>TfL: <a href="https://www.london.gov.uk/about-us/londonassembly/meetings/documents/b31788/Quarter%204%20202526%20GLA%20Group%20Monitoring%20Reports%20TfL%20Thursday%2009-Jul-2026%2010.00%20Budget%20and%20Performa.pdf?T=9">Quarterly performance report, Quarter 4 2025/26</a>.</li>
+    <li>ORR data is &copy; Crown copyright, used under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. TfL figures are attributed to TfL; check TfL's terms before reusing them elsewhere.</li>
+  </ul>
+</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+/*DATA-START*/
+const DATA = {
+  rail: {
+    quarters: ["Apr–Jun 2025","Jul–Sep 2025","Oct–Dec 2025","Jan–Mar 2026","Apr–Jun 2026"],
+    measures: {
+      time3: { name:"Time to 3", long:"Station stops reached within 3 minutes of schedule (%)", values:[86.3,84.8,81.5,86.4,85.0], yoy:[-0.6,-0.3,0.5,0.5,-1.3] },
+      onTime: { name:"On Time", long:"Station stops reached within 1 minute of schedule (%)", values:[69.0,66.8,62.2,68.8,68.1], yoy:[-1.1,-0.9,0.1,0.7,-0.9] },
+      ppm: { name:"PPM", long:"Trains reaching final stop within 5 or 10 minutes (%)", values:[87.1,85.4,82.6,87.1,84.7], yoy:[-0.2,0.2,1.2,0.3,-2.4] },
+      cancellations: { name:"Cancellations", long:"Planned trains cancelled (%; part-cancellations count as half)", values:[3.2,3.7,4.0,3.2,4.1], yoy:[-0.3,-0.5,-1.1,-0.2,0.9] }
+    },
+    severeDays: { values:[6,15,16,6,17], yoy:[-3,-3,-18,-1,11] },
+    operators: { improved:[6,5,11,12,3], total:[24,24,24,24,25] },
+    earlier: [
+      { idx:3, label:"Jan–Mar 2025", time3:85.9, ppm:86.8, cancellations:3.4 },
+      { idx:2, label:"Oct–Dec 2024", ppm:81.4, cancellations:5.1 },
+      { idx:1, label:"Jul–Sep 2024", ppm:85.2 }
+    ]
+  },
+  ops: {
+    quarters: ["Apr–Jun 2022", "Jul–Sep 2022", "Oct–Dec 2022", "Jan–Mar 2023", "Apr–Jun 2023", "Jul–Sep 2023", "Oct–Dec 2023", "Jan–Mar 2024", "Apr–Jun 2024", "Jul–Sep 2024", "Oct–Dec 2024", "Jan–Mar 2025", "Apr–Jun 2025", "Jul–Sep 2025", "Oct–Dec 2025", "Jan–Mar 2026", "Apr–Jun 2026"],
+    gb: [88.754,85.392,81.6,85.775,87.119,86.355,81.153,85.918,86.911,85.1,81.08,85.948,86.269,84.765,81.543,86.408,84.977],
+    series: {
+      "Avanti West Coast": [67.101,57.815,52.768,61.058,65.275,65.312,55.754,64.344,60.173,60.326,54.609,61.972,58.462,56.962,51.779,62.396,57.377],
+      "c2c": [94.215,90.406,91.407,94.828,93.596,94.071,91.899,93.864,93.776,93.661,92.778,92.838,93.661,90.374,90.175,93.21,91.59],
+      "Caledonian Sleeper": [81.497,77.533,71.108,79.295,77.84,85.456,67.303,78.789,82.411,84.88,72.004,74.132,73.358,71.398,67.02,70.779,71.634],
+      "Chiltern Railways": [90.718,84.745,85.098,88.389,87.553,92.059,89.192,90.554,92.484,89.298,87.72,92.676,89.741,88.58,87.623,91.199,88.327],
+      "CrossCountry": [77.844,67.566,64.977,73.708,70.282,69.36,61.004,70.913,72.592,68.029,61.9,74.277,70.677,67.628,61.916,71.947,64.356],
+      "East Midlands Railway": [78.334,72.357,68.825,77.44,75.717,75.752,66.267,75.134,77.169,73.971,70.865,78.088,77.589,75.382,72.145,78.968,75.091],
+      "Elizabeth line": [95.258,94.622,92.367,93.049,90.807,91.431,87.424,91.653,92.433,91.418,90.533,88.421,92.047,90.609,88.838,90.862,89.938],
+      "Grand Central": [72.253,68.085,58.806,66.935,68.541,62.873,56.007,66.212,70.022,64.853,62.382,67.318,67.312,64.841,63.617,68.471,59.992],
+      "Great Western Railway": [84.228,78.135,76.52,81.155,78.993,76.807,73.479,77.939,80.797,77.399,73.821,81.977,81.479,76.737,72.168,82.111,77.303],
+      "Greater Anglia": [95.227,91.627,89.484,93.64,94.793,94.738,93.351,94.403,94.886,94.37,92.832,93.598,93.386,90.8,90.659,92.528,91.733],
+      "Greater Thameslink Railway": [88.962,83.751,81.221,85.046,87.94,86.824,82.539,84.81,86.362,85.032,82.756,85.799,86.342,84.691,83.03,85.842,85.545],
+      "Heathrow Express": [92.497,89.712,91.131,90.696,91.291,88.985,82.417,87.55,90.058,89.643,88.757,87.791,90.767,90.286,88.726,92.005,90.356],
+      "Hull Trains": [83.647,75.173,64.07,76.248,74.934,76.441,64.914,71.303,76.461,72.929,65.548,70.895,72.57,71.504,65.227,72.208,69.817],
+      "London North Eastern Railway": [81.363,75.096,64.441,74.802,75.804,75.767,63.768,73.017,75.697,72.555,69.488,73.493,75.182,73.083,70.446,70.968,65.871],
+      "London Overground": [95.061,93.223,91.176,92.687,93.192,93.241,90.602,92.36,92.814,91.74,89.594,91.472,90.719,91.19,88.983,91.044,89.986],
+      "Lumo (East Coast)": [76.257,71.805,65.689,70.069,72.962,73.364,58.361,74.967,72.604,72.984,66.948,71.953,71.714,70.111,64.81,71.909,66.222],
+      "Lumo (West Coast)": [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,52.964],
+      "Merseyrail": [92.546,92.939,94.312,94.346,93.556,92.353,90.538,89.88,90.99,91.109,90.855,90.443,90.07,90.868,90.659,90.945,91.716],
+      "Northern Trains": [84.555,81.777,73.034,81.008,82.219,80.58,71.975,81.594,81.665,78.857,72.372,81.391,80.881,78.657,72.934,81.41,80.033],
+      "ScotRail": [91.551,89.52,84.464,89.839,91.356,90.502,84.929,89.664,90.632,89.631,84.645,90.561,90.897,88.766,84.828,89.241,89.403],
+      "South Western Railway": [89.573,87.451,80.746,84.752,88.949,87.566,78.769,87.047,87.817,86.2,76.696,85.848,85.723,84.232,78.758,85.546,83.786],
+      "Southeastern": [90.396,85.557,78.898,83.461,88.501,87.62,82.139,85.659,88.359,86.13,78.918,84.261,87.317,85.897,82.379,86.956,85.546],
+      "TfW Rail": [79.761,77.377,74.274,77.296,74.384,77.146,73.413,83.057,82.199,79.253,76.123,82.763,83.729,84.142,81.651,89.076,86.248],
+      "TransPennine Express": [77.856,75.123,66.918,68.199,70.248,68.57,59.733,73.016,73.356,70.035,63.775,68.413,70.093,68.68,62.383,72.917,71.676],
+      "West Midlands Trains": [83.403,77.712,73.369,81.443,82.423,82.391,77.686,84.098,83.769,82.419,77.651,86.193,85.009,83.448,79.134,85.37,82.333]
+    },
+    orrMovers: [
+      { k:0, up:["TfW Rail",1.5], down:["Caledonian Sleeper",-9.1] },
+      { k:1, up:["TfW Rail",4.9], down:["Caledonian Sleeper",-13.5] },
+      { k:2, up:["TfW Rail",5.5], down:["Caledonian Sleeper",-5.0] },
+      { k:3, up:["TfW Rail",6.3], down:["Caledonian Sleeper",-3.4] },
+      { k:4, up:["TfW Rail",2.5], down:["London North Eastern Railway",-9.3] }
+    ]
+  },
+  stations: {
+    top5: [
+      { name:"London Liverpool Street", prev:98.0, cur:102.7, rankPrev:1 },
+      { name:"London Paddington", prev:69.9, cur:72.9, rankPrev:3 },
+      { name:"London Waterloo", prev:70.4, cur:71.6, rankPrev:2 },
+      { name:"Tottenham Court Road", prev:68.1, cur:67.2, rankPrev:4 },
+      { name:"London Bridge", prev:54.7, cur:57.0, rankPrev:5 }
+    ],
+    outside: [
+      { name:"Birmingham New Street (England)", prev:36.6, cur:38.8 },
+      { name:"Glasgow Central (Scotland)", prev:25.3, cur:25.1 },
+      { name:"Cardiff Central (Wales)", prev:12.5, cur:12.9 }
+    ],
+    flows: [
+      { name:"Tottenham Court Road – Liverpool Street", m:8.2, kind:"eliz" },
+      { name:"Bond Street – Tottenham Court Road", m:6.5, kind:"eliz" },
+      { name:"Stansted Airport – Liverpool Street", m:6.3, kind:"airport" },
+      { name:"Paddington – Tottenham Court Road", m:6.2, kind:"eliz" },
+      { name:"Paddington – Bond Street", m:6.0, kind:"eliz" },
+      { name:"Farringdon – Liverpool Street", m:5.3, kind:"eliz" },
+      { name:"Bond Street – Liverpool Street", m:5.0, kind:"eliz" },
+      { name:"Gatwick Airport – London Victoria", m:5.0, kind:"airport" }
+    ],
+    journeys: { prev:1729, cur:1829, publishedPct:6 }
+  },
+  tfl: {
+    years: ["2022/23","2023/24","2024/25","2025/26"],
+    modes: {
+      "London Underground": [1063,1179,1216,1204],
+      "Buses": [1782,1867,1842,1781],
+      "Elizabeth line": [139,210,231,242],
+      "Rail (DLR, Overground, Trams)": [270,300,298,301]
+    },
+    publishedTotals: [3254,3555,3588,3529],
+    railParts: { "DLR":[98,91], "London Overground":[182,190], "London Trams":[18,20] },
+    publishedPct: { "London Underground":-1, "Buses":-3, "Elizabeth line":5, "Rail (DLR, Overground, Trams)":1, "DLR":-7, "London Overground":4, "London Trams":11 }
+  }
+};
+
+function runChecks(D) {
+  const out = [];
+  const add = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
+  const r1 = x => Math.round(x * 10) / 10;
+
+  // Rail: cross-release reconciliation
+  const R = D.rail, last = R.quarters.length - 1;
+  ["time3","onTime","ppm","cancellations"].forEach(k => {
+    const m = R.measures[k], implied = r1(m.values[last] - m.yoy[last]);
+    add(`${m.name}: Apr–Jun 2026 less ORR's reported change equals the Apr–Jun 2025 figure`,
+        Math.abs(implied - m.values[0]) < 0.05, `${implied} implied vs ${m.values[0]} published`);
+  });
+  R.earlier.forEach(e => ["time3","ppm","cancellations"].forEach(k => {
+    if (e[k] === undefined) return;
+    const m = R.measures[k], implied = r1(m.values[e.idx] - m.yoy[e.idx]);
+    add(`${m.name}, ${e.label}: implied by reported change vs figure in the earlier release`,
+        Math.abs(implied - e[k]) < 0.05, `${implied} implied vs ${e[k]} published`);
+  }));
+  add("Operators improving never exceeds operators in scope",
+      R.operators.improved.every((v, i) => v <= R.operators.total[i]), "all five quarters");
+
+  // Operators: Table 3133 cross-checks
+  const O = D.ops, L = O.quarters.length - 1, opn = Object.keys(O.series);
+  const rd = x => Math.round(x * 10) / 10;
+  const ch = (n, q) => { const a = O.series[n][q], b = O.series[n][q - 4]; return a == null || b == null ? null : rd(a - b); };
+  add("Table 3133 Great Britain Time to 3 matches the headline figure in all five ORR releases",
+      [0, 1, 2, 3, 4].every(k => Math.abs(O.gb[L - 4 + k] - R.measures.time3.values[k]) < 0.05),
+      O.gb.slice(L - 4).map(v => v.toFixed(1)).join(", ") + " vs " + R.measures.time3.values.join(", "));
+  add("Latest quarter covers 25 operators, as ORR reports",
+      opn.filter(n => O.series[n][L] != null).length === 25, opn.filter(n => O.series[n][L] != null).length + " operators with data");
+  O.orrMovers.forEach(m => {
+    const q = L - 4 + m.k, rows = opn.map(n => ({ n, d: ch(n, q) })).filter(e => e.d != null);
+    const up = rows.reduce((a, b) => b.d > a.d ? b : a), dn = rows.reduce((a, b) => b.d < a.d ? b : a);
+    add(`${O.quarters[q]}: largest improver and decliner match ORR's text`,
+        up.n === m.up[0] && Math.abs(up.d - m.up[1]) < 0.05 && dn.n === m.down[0] && Math.abs(dn.d - m.down[1]) < 0.05,
+        `${up.n} ${up.d} (ORR ${m.up[1]}); ${dn.n} ${dn.d} (ORR ${m.down[1]})`);
+  });
+  R.operators.improved.forEach((pub, k) => {
+    const q = L - 4 + k, n = opn.filter(x => ch(x, q) > 0).length;
+    add(`${O.quarters[q]}: operators improving (from table) within 1 of ORR's count`, Math.abs(n - pub) <= 1, `${n} from table vs ${pub} published`);
+  });
+  add("All operator values are between 0 and 100", opn.every(n => O.series[n].every(v => v == null || (v >= 0 && v <= 100))), "every value checked");
+
+  // Stations
+  const S = D.stations;
+  const prevSorted = S.top5.map(s => s.prev).sort((a, b) => b - a);
+  add("Top five: rank a year ago matches the order of 2024/25 figures",
+      S.top5.every(s => prevSorted.indexOf(s.prev) + 1 === s.rankPrev), "ranks recomputed from 2024/25 values");
+  add("Top five listed in descending 2025/26 order",
+      S.top5.every((s, i, a) => i === 0 || s.cur <= a[i - 1].cur), "descending");
+  add("Flows listed in descending order", S.flows.every((f, i, a) => i === 0 || f.m <= a[i - 1].m), "descending");
+  const jp = (S.journeys.cur - S.journeys.prev) / S.journeys.prev * 100;
+  add("GB rail journeys growth rounds to ORR's published 6%", Math.round(jp) === S.journeys.publishedPct, `${jp.toFixed(2)}% computed`);
+
+  // TfL
+  const T = D.tfl, names = Object.keys(T.modes);
+  T.years.forEach((y, i) => {
+    const sum = names.reduce((a, n) => a + T.modes[n][i], 0), diff = sum - T.publishedTotals[i];
+    add(`${y}: modes sum to published total within rounding (±1m)`, Math.abs(diff) <= 1, `${sum} vs ${T.publishedTotals[i]} (difference ${diff})`);
+  });
+  [0, 1].forEach(i => {
+    const parts = Object.values(T.railParts).reduce((a, p) => a + p[i], 0), rail = T.modes["Rail (DLR, Overground, Trams)"][i + 2];
+    add(`${T.years[i + 2]}: DLR + Overground + Trams equals Rail`, parts === rail, `${parts} vs ${rail}`);
+  });
+  const pct = (a, b) => (b / a - 1) * 100;
+  names.forEach(n => {
+    const v = T.modes[n], p = pct(v[2], v[3]);
+    add(`${n}: computed year-on-year change rounds to TfL's published figure`, Math.round(p) === T.publishedPct[n], `${p.toFixed(1)}% computed vs ${T.publishedPct[n]}% published`);
+  });
+  Object.keys(T.railParts).forEach(n => {
+    const v = T.railParts[n], p = pct(v[0], v[1]);
+    add(`${n}: computed year-on-year change rounds to TfL's published figure`, Math.round(p) === T.publishedPct[n], `${p.toFixed(1)}% computed vs ${T.publishedPct[n]}% published`);
+  });
+  add("Total fall of 59m between 2024/25 and 2025/26 matches TfL's text",
+      T.publishedTotals[2] - T.publishedTotals[3] === 59, `${T.publishedTotals[2]} − ${T.publishedTotals[3]}`);
+  return out;
+}
+/*DATA-END*/
+
+/* ---------- UI ---------- */
+const $ = s => document.querySelector(s);
+const fmt = (n, d = 0) => n.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+const sign = (n, d = 1) => (n > 0 ? "+" : n < 0 ? "\u2212" : "") + fmt(Math.abs(n), d);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const charts = {};
+
+function table(el, headers, rows) {
+  $(el).innerHTML = "<table><thead><tr>" + headers.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + r.map(c => `<td${c && c.cls ? ` class="${c.cls}"` : ""}>${c && c.cls ? c.t : c}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+}
+
+const valueLabels = {
+  id: "valueLabels",
+  afterDatasetsDraw(chart, args, opts) {
+    if (!opts || !opts.display) return;
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.fillStyle = css("--text");
+    chart.data.datasets.forEach((ds, di) => {
+      const meta = chart.getDatasetMeta(di);
+      if (meta.hidden) return;
+      meta.data.forEach((el, i) => {
+        const v = ds.data[i];
+        if (v == null) return;
+        const t = opts.format ? opts.format(v, di, i) : String(v);
+        if (chart.options.indexAxis === "y") { const ng = v < 0; ctx.textAlign = ng ? "right" : "left"; ctx.textBaseline = "middle"; ctx.fillText(t, el.x + (ng ? -6 : 6), el.y); }
+        else if (chart.config.type === "line") { ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(t, el.x, el.y - 10); }
+        else { const neg = v < 0; ctx.textAlign = "center"; ctx.textBaseline = neg ? "top" : "bottom"; ctx.fillText(t, el.x, el.y + (neg ? 4 : -4)); }
+      });
+    });
+    ctx.restore();
+  }
+};
+
+function baseOptions() {
+  return {
+    responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
+    plugins: {
+      legend: { display: false, labels: { color: css("--text"), usePointStyle: true, boxWidth: 8 } },
+      tooltip: { backgroundColor: css("--card"), titleColor: css("--text"), bodyColor: css("--text"), borderColor: css("--border"), borderWidth: 1, padding: 10, callbacks: {} },
+      valueLabels: { display: false }
+    },
+    scales: {}
+  };
+}
+const axisTitle = t => ({ display: true, text: t, color: css("--muted") });
+
+function draw(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($("#" + id), cfg);
+}
+
+function renderRail() {
+  const key = $("#railSel").value, R = DATA.rail, labels = R.quarters, o = baseOptions();
+  let cfg, note = "";
+  if (R.measures[key]) {
+    const m = R.measures[key];
+    const lo = Math.floor(Math.min(...m.values) - 1), hi = Math.ceil(Math.max(...m.values) + 1);
+    o.scales = { x: { grid: { display: false } }, y: { min: lo, max: hi, title: axisTitle(m.long), grid: { color: css("--grid") } } };
+    o.plugins.valueLabels = { display: true, format: v => fmt(v, 1) + "%" };
+    o.plugins.tooltip.callbacks = {
+      label: c => `${m.name}: ${fmt(c.parsed.y, 1)}%`,
+      afterLabel: c => `${sign(m.yoy[c.dataIndex])} points vs same quarter a year earlier`
+    };
+    cfg = { type: "line", data: { labels, datasets: [{ label: m.name, data: m.values, borderColor: css("--s1"), backgroundColor: css("--s1"), borderWidth: 3, pointRadius: 5, pointHoverRadius: 7, tension: 0 }] }, options: o };
+    note = `The vertical axis is zoomed to ${lo}–${hi}% to show quarter-to-quarter variation, so it does not start at zero.`;
+  } else if (key === "severe") {
+    o.scales = { x: { grid: { display: false } }, y: { beginAtZero: true, title: axisTitle("Days with 5% or more of trains cancelled"), grid: { color: css("--grid") }, ticks: { precision: 0 } } };
+    o.plugins.valueLabels = { display: true, format: v => String(v) };
+    o.plugins.tooltip.callbacks = { label: c => `${c.parsed.y} severely disrupted days`, afterLabel: c => `${sign(R.severeDays.yoy[c.dataIndex], 0)} days vs same quarter a year earlier` };
+    cfg = { type: "bar", data: { labels, datasets: [{ label: "Severely disrupted days", data: R.severeDays.values, backgroundColor: css("--s2"), borderRadius: 4 }] }, options: o };
+    note = "A severely disrupted day is one where 5% or more of planned trains across Great Britain were cancelled.";
+  } else {
+    o.scales = { x: { grid: { display: false } }, y: { beginAtZero: true, title: axisTitle("Number of operators"), grid: { color: css("--grid") }, ticks: { precision: 0 } } };
+    o.plugins.valueLabels = { display: true, format: (v, d, i) => `${v} of ${R.operators.total[i]}` };
+    o.plugins.tooltip.callbacks = { label: c => `${c.parsed.y} of ${R.operators.total[c.dataIndex]} operators improved Time to 3` };
+    cfg = { type: "bar", data: { labels, datasets: [{ label: "Operators improving", data: R.operators.improved, backgroundColor: css("--s3"), borderRadius: 4 }] }, options: o };
+    note = "Counts operators whose Time to 3 was higher than in the same quarter a year earlier. The number of operators in scope changed from 24 to 25 in Apr–Jun 2026.";
+  }
+  draw("railChart", cfg);
+  $("#railChart").setAttribute("aria-label", "Chart of " + (R.measures[key] ? R.measures[key].name : key) + " by quarter, April 2025 to June 2026");
+  $("#railNote").textContent = note;
+}
+
+function renderStations() {
+  const key = $("#stSel").value, S = DATA.stations, o = baseOptions();
+  let cfg, note = "", rows;
+  o.indexAxis = "y"; o.layout = { padding: { right: 56 } };
+  o.scales = { x: { beginAtZero: true, title: axisTitle("Millions"), grid: { color: css("--grid") } }, y: { grid: { display: false } } };
+  o.plugins.valueLabels = { display: true, format: v => fmt(v, 1) + "m" };
+  if (key === "flows") {
+    rows = S.flows;
+    o.scales.x.title = axisTitle("Journeys in both directions (millions), 2025/26");
+    o.plugins.tooltip.callbacks = { label: c => `${fmt(c.parsed.x, 1)} million journeys`, afterLabel: c => rows[c.dataIndex].kind === "eliz" ? "Route served only by the Elizabeth line" : "Airport flow" };
+    cfg = { type: "bar", data: { labels: rows.map(r => r.name), datasets: [{ label: "Journeys", data: rows.map(r => r.m), backgroundColor: rows.map(r => r.kind === "eliz" ? css("--s1") : css("--s2")), borderRadius: 4 }] }, options: o };
+    note = "Blue bars are routes served only by the Elizabeth line; orange bars are airport flows. These eight are the flows named in ORR's text; two other top-ten flows are not named there.";
+  } else {
+    rows = S[key];
+    o.scales.x.title = axisTitle("Entries and exits (millions)");
+    o.plugins.legend.display = true;
+    o.plugins.tooltip.callbacks = {
+      label: c => `${c.dataset.label}: ${fmt(c.parsed.x, 1)}m`,
+      afterLabel: c => {
+        if (c.datasetIndex !== 1) return;
+        const r = rows[c.dataIndex], out = [`${sign((r.cur / r.prev - 1) * 100)}% on 2024/25`];
+        if (r.rankPrev) out.push(`Rank a year ago: ${r.rankPrev}`);
+        return out;
+      }
+    };
+    cfg = { type: "bar", data: { labels: rows.map(r => r.name), datasets: [
+      { label: "2024/25", data: rows.map(r => r.prev), backgroundColor: css("--s5"), borderRadius: 4 },
+      { label: "2025/26", data: rows.map(r => r.cur), backgroundColor: css("--s1"), borderRadius: 4 } ] }, options: o };
+    note = key === "top5" ? "Bars are ordered by 2025/26 rank." : "Birmingham New Street is the busiest station outside London; Glasgow Central and Cardiff Central are the busiest in Scotland and Wales.";
+  }
+  draw("stChart", cfg);
+  $("#stChart").setAttribute("aria-label", "Bar chart: " + $("#stSel").selectedOptions[0].textContent);
+  $("#stNote").textContent = note;
+
+  if (key === "flows") table("#stTbl", ["Flow", "Journeys (m)", "Type"], rows.map(r => [r.name, fmt(r.m, 1), r.kind === "eliz" ? "Elizabeth line only" : "Airport"]));
+  else table("#stTbl", ["Station", "2024/25 (m)", "2025/26 (m)", "Change", "Rank a year ago"], rows.map(r => [r.name, fmt(r.prev, 1), fmt(r.cur, 1), sign((r.cur / r.prev - 1) * 100) + "%", r.rankPrev || "–"]));
+}
+
+function renderTfl() {
+  const key = $("#tflSel").value, T = DATA.tfl, names = Object.keys(T.modes), o = baseOptions();
+  const colours = [css("--s1"), css("--s2"), css("--s3"), css("--s4")];
+  let cfg, note = "";
+  if (key === "modes") {
+    o.plugins.legend.display = true;
+    o.scales = { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, title: axisTitle("Journeys (millions)"), grid: { color: css("--grid") } } };
+    o.plugins.tooltip.callbacks = {
+      label: c => `${c.dataset.label}: ${fmt(c.parsed.y)}m`,
+      footer: items => `Published total: ${fmt(T.publishedTotals[items[0].dataIndex])}m`
+    };
+    cfg = { type: "bar", data: { labels: T.years, datasets: names.map((n, i) => ({ label: n, data: T.modes[n], backgroundColor: colours[i], borderRadius: 2 })) }, options: o };
+    note = "Mode figures can differ from the published total by 1 million because of rounding. Hover a bar to see the published total.";
+  } else {
+    const cats = ["London Underground", "Buses", "Elizabeth line"].map(n => ({ n, v: T.modes[n] }))
+      .concat(Object.keys(T.railParts).map(n => ({ n, v: T.railParts[n] })));
+    const pc = cats.map(c => { const a = c.v[c.v.length - 2], b = c.v[c.v.length - 1]; return (b / a - 1) * 100; });
+    o.scales = { x: { grid: { display: false } }, y: { title: axisTitle("Change in journeys, 2025/26 vs 2024/25 (%)"), grid: { color: css("--grid") } } };
+    o.plugins.valueLabels = { display: true, format: v => sign(v) + "%" };
+    o.plugins.tooltip.callbacks = { label: c => `${sign(c.parsed.y)}%`, afterLabel: c => { const v = cats[c.dataIndex].v; return `${fmt(v[v.length - 2])}m to ${fmt(v[v.length - 1])}m`; } };
+    cfg = { type: "bar", data: { labels: cats.map(c => c.n), datasets: [{ label: "Change on previous year", data: pc, backgroundColor: pc.map(v => v >= 0 ? css("--s4") : css("--s2")), borderRadius: 4 }] }, options: o };
+    note = "Teal bars grew and orange bars fell. Percentages are computed from the journey counts and match TfL's published rounded changes.";
+  }
+  draw("tflChart", cfg);
+  $("#tflChart").setAttribute("aria-label", "Chart: " + $("#tflSel").selectedOptions[0].textContent);
+  $("#tflNote").textContent = note;
+}
+
+function renderTables() {
+  const R = DATA.rail, M = R.measures;
+  table("#railTbl", ["Quarter", "Time to 3", "On Time", "PPM", "Cancellations", "Severely disrupted days", "Operators improving"],
+    R.quarters.map((q, i) => [q,
+      ...["time3", "onTime", "ppm", "cancellations"].map(k => `${fmt(M[k].values[i], 1)}% (${sign(M[k].yoy[i])})`),
+      `${R.severeDays.values[i]} (${sign(R.severeDays.yoy[i], 0)})`,
+      `${R.operators.improved[i]} of ${R.operators.total[i]}`]));
+  const T = DATA.tfl, names = Object.keys(T.modes);
+  table("#tflTbl", ["Mode", ...T.years],
+    names.map(n => [n, ...T.modes[n].map(v => fmt(v))]).concat([["Published total", ...T.publishedTotals.map(v => fmt(v))]]));
+}
+
+function renderKpis() {
+  const R = DATA.rail, S = DATA.stations, T = DATA.tfl, last = R.quarters.length - 1;
+  const t3 = R.measures.time3, ls = S.top5[0], tot = T.publishedTotals, n = tot.length;
+  const tflPct = (tot[n - 1] / tot[n - 2] - 1) * 100;
+  const k = (num, lbl, chg, good) => `<div class="kpi"><div class="num">${num}</div><div class="lbl">${lbl}</div><div class="chg ${good ? "up" : "down"}">${chg}</div></div>`;
+  $("#kpis").innerHTML =
+    k(fmt(t3.values[last], 1) + "%", `Station stops within 3 minutes, ${R.quarters[last]}`, `${sign(t3.yoy[last])} points vs a year earlier`, t3.yoy[last] >= 0) +
+    k(fmt(ls.cur, 1) + "m", `Entries and exits at ${ls.name}, 2025/26`, `${sign((ls.cur / ls.prev - 1) * 100)}% on 2024/25`, true) +
+    k(fmt(tot[n - 1]) + "m", "TfL passenger journeys, 2025/26", `${sign(tflPct)}% on 2024/25`, tflPct >= 0);
+}
+
+function renderChecks() {
+  const res = runChecks(DATA), pass = res.filter(r => r.ok).length;
+  $("#checkPill").textContent = `${pass} of ${res.length} passed`;
+  table("#checkTbl", ["Check", "Detail", "Result"], res.map(r => [r.name, r.detail, { t: r.ok ? "Pass" : "FAIL", cls: r.ok ? "ok" : "fail" }]));
+}
+
+/* ---------- Operators (ORR Table 3133) ---------- */
+const opNames = () => Object.keys(DATA.ops.series).sort((a, b) => a.localeCompare(b));
+const opRound = x => Math.round(x * 10) / 10;
+const narrow = () => window.innerWidth < 600;
+const wrapName = s => {
+  if (!narrow() || s.length <= 16 || s.indexOf(" ") < 0) return s;
+  let best = -1;
+  for (let i = 0; i < s.length; i++) if (s[i] === " " && (best < 0 || Math.abs(i - s.length / 2) < Math.abs(best - s.length / 2))) best = i;
+  return [s.slice(0, best), s.slice(best + 1)];
+};
+const opChange = (n, q) => { const a = DATA.ops.series[n][q], b = DATA.ops.series[n][q - 4]; return a == null || b == null ? null : opRound(a - b); };
+const opEstablished = () => opNames().filter(n => DATA.ops.series[n].filter(v => v != null).length >= 8);
+
+function initOps() {
+  const O = DATA.ops, last = O.quarters.length - 1, q = $("#opQtr"), s = $("#opSel");
+  for (let i = last; i >= 4; i--) q.add(new Option(O.quarters[i] + (i === last ? " (provisional)" : ""), i));
+  opNames().forEach(n => s.add(new Option(n, n)));
+  s.value = "Avanti West Coast";
+  renderOpsFindings();
+}
+
+function renderOpsFindings() {
+  const O = DATA.ops, L = O.quarters.length - 1, ql = O.quarters[L], gb = O.gb[L];
+  const est = opEstablished().map(n => ({ n, v: O.series[n][L] })).sort((a, b) => b.v - a.v);
+  const bot = est[est.length - 1], above = est.filter(e => e.v >= gb).length;
+  const chg = opNames().map(n => ({ n, d: opChange(n, L) })).filter(e => e.d != null);
+  const up = chg.reduce((a, b) => b.d > a.d ? b : a), down = chg.reduce((a, b) => b.d < a.d ? b : a);
+  const gap = opRound(opRound(est[0].v) - opRound(bot.v));
+  $("#opFindings").innerHTML = [
+    `${est[0].n} (${fmt(est[0].v, 1)}%) and ${est[1].n} (${fmt(est[1].v, 1)}%) were the most punctual operators in ${ql}; ${bot.n} (${fmt(bot.v, 1)}%) was the lowest of the established operators, ${fmt(gap, 1)} points behind the leader.`,
+    `${above} of ${est.length} established operators were at or above the Great Britain figure of ${fmt(gb, 1)}%.`,
+    `Against ${O.quarters[L - 4]}, ${chg.filter(e => e.d > 0).length} operators improved. ${up.n} rose most (${sign(up.d)} points) and ${down.n} fell most (${sign(down.d)} points).`
+  ].map(t => `<li>${t}</li>`).join("");
+}
+
+function renderOps() {
+  const O = DATA.ops, view = $("#opView").value, qi = +$("#opQtr").value, last = O.quarters.length - 1, o = baseOptions();
+  $("#opSel").disabled = view !== "trend";
+  $("#opQtr").disabled = view === "trend";
+  let cfg, note = "", height = 370, aria = "";
+  if (view === "trend") {
+    const name = $("#opSel").value, vals = O.series[name];
+    const all = vals.concat(O.gb).filter(v => v != null);
+    const lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1);
+    o.plugins.legend.display = true; o.layout = { padding: { right: 40 } };
+    o.scales = { x: { grid: { display: false } }, y: { min: lo, max: hi, title: axisTitle("Station stops within 3 minutes of schedule (%)"), grid: { color: css("--grid") } } };
+    o.plugins.valueLabels = { display: true, format: (v, d, i) => d === 0 && i === last ? fmt(v, 1) + "%" : "" };
+    o.plugins.tooltip.callbacks = { label: c => `${c.dataset.label}: ${fmt(c.parsed.y, 1)}%` };
+    cfg = { type: "line", data: { labels: O.quarters, datasets: [
+      { label: name, data: vals, borderColor: css("--s1"), backgroundColor: css("--s1"), borderWidth: 3, pointRadius: 4, pointHoverRadius: 6, tension: 0 },
+      { label: "Great Britain", data: O.gb, borderColor: css("--s5"), backgroundColor: css("--s5"), borderWidth: 2, borderDash: [6, 4], pointRadius: 2, tension: 0 } ] }, options: o };
+    note = `The vertical axis is zoomed to ${lo}–${hi}% so it does not start at zero. Gaps in a line mean the operator had no service in that quarter.`;
+    aria = `Line chart of ${name} Time to 3 against Great Britain, ${O.quarters[0]} to ${O.quarters[last]}`;
+  } else if (view === "change") {
+    const rows = opNames().map(n => ({ n, d: opChange(n, qi) })).filter(e => e.d != null).sort((a, b) => b.d - a.d);
+    height = Math.max(320, rows.length * (narrow() ? 38 : 26) + 80);
+    o.indexAxis = "y"; o.layout = { padding: { right: 48 } };
+    o.scales = { x: { grace: "12%", title: axisTitle(narrow() ? "Change in points vs a year earlier" : `Change in Time to 3, ${O.quarters[qi]} vs ${O.quarters[qi - 4]} (percentage points)`), grid: { color: css("--grid") } }, y: { grid: { display: false }, ticks: { autoSkip: false, callback: function (v) { return wrapName(this.getLabelForValue(v)); } } } };
+    o.plugins.valueLabels = { display: true, format: v => sign(v) };
+    o.plugins.tooltip.callbacks = { label: c => `${sign(c.parsed.x)} points`, afterLabel: c => `${fmt(O.series[rows[c.dataIndex].n][qi - 4], 1)}% to ${fmt(O.series[rows[c.dataIndex].n][qi], 1)}%` };
+    cfg = { type: "bar", data: { labels: rows.map(r => r.n), datasets: [{ label: "Change", data: rows.map(r => r.d), backgroundColor: rows.map(r => r.d >= 0 ? css("--s4") : css("--s2")), borderRadius: 4 }] }, options: o };
+    note = "Teal bars improved and orange bars worsened. Operators with no figure a year earlier are left out, so Lumo (West Coast) does not appear.";
+    aria = `Bar chart of change in operator Time to 3, ${O.quarters[qi]} against ${O.quarters[qi - 4]}`;
+  } else {
+    const gb = O.gb[qi], rows = opNames().map(n => ({ n, v: O.series[n][qi] })).filter(e => e.v != null).sort((a, b) => b.v - a.v);
+    height = Math.max(320, rows.length * (narrow() ? 38 : 26) + 80);
+    o.indexAxis = "y"; o.layout = { padding: { right: 56 } };
+    o.scales = { x: { min: 0, max: 100, title: axisTitle(narrow() ? "Time to 3 (%)" : `Station stops within 3 minutes of schedule, ${O.quarters[qi]} (%)`), grid: { color: css("--grid") } }, y: { grid: { display: false }, ticks: { autoSkip: false, callback: function (v) { return wrapName(this.getLabelForValue(v)); } } } };
+    o.plugins.valueLabels = { display: true, format: v => fmt(v, 1) + "%" };
+    o.plugins.tooltip.callbacks = { label: c => `${fmt(c.parsed.x, 1)}%`, afterLabel: c => `${sign(opRound(rows[c.dataIndex].v - gb))} points vs Great Britain (${fmt(gb, 1)}%)` };
+    cfg = { type: "bar", data: { labels: rows.map(r => r.n), datasets: [{ label: "Time to 3", data: rows.map(r => r.v), backgroundColor: rows.map(r => r.v >= gb ? css("--s1") : css("--s2")), borderRadius: 4 }] }, options: o };
+    note = `Blue bars are at or above the Great Britain figure for the quarter (${fmt(gb, 1)}%); orange bars are below it. The axis runs from 0 to 100%.`;
+    aria = `Bar chart ranking operators by Time to 3 in ${O.quarters[qi]}`;
+  }
+  $("#opChartBox").style.height = height + "px";
+  draw("opChart", cfg);
+  $("#opChart").setAttribute("aria-label", aria);
+  $("#opNote").textContent = note;
+}
+
+function renderOpsTable() {
+  const O = DATA.ops, L = O.quarters.length - 1, qs = [L - 4, L - 3, L - 2, L - 1, L];
+  const rows = opNames().sort((a, b) => (O.series[b][L] ?? -1) - (O.series[a][L] ?? -1));
+  table("#opTbl", ["Operator", ...qs.map(q => O.quarters[q] + (q === L ? " (p)" : "")), `Change vs ${O.quarters[L - 4]} (pts)`],
+    rows.map(n => [n, ...qs.map(q => O.series[n][q] == null ? "–" : fmt(O.series[n][q], 1) + "%"), opChange(n, L) == null ? "–" : sign(opChange(n, L))])
+      .concat([["Great Britain", ...qs.map(q => fmt(O.gb[q], 1) + "%"), sign(opRound(O.gb[L] - O.gb[L - 4]))]]));
+}
+
+function applyTheme() {
+  Chart.defaults.color = css("--muted");
+  Chart.defaults.borderColor = css("--grid");
+  Chart.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+}
+function renderAll() { applyTheme(); renderRail(); renderOps(); renderStations(); renderTfl(); }
+
+initOps(); renderKpis(); renderTables(); renderOpsTable(); renderChecks();
+if (typeof Chart === "undefined") {
+  $("#chartError").style.display = "block";
+  renderStationsTableOnly();
+} else {
+  Chart.register(valueLabels);
+  renderAll();
+  $("#railSel").addEventListener("change", renderRail);
+  $("#stSel").addEventListener("change", renderStations);
+  $("#tflSel").addEventListener("change", renderTfl);
+  ["#opView", "#opQtr", "#opSel"].forEach(s => $(s).addEventListener("change", renderOps));
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+}
+function renderStationsTableOnly() {
+  const rows = DATA.stations.top5;
+  table("#stTbl", ["Station", "2024/25 (m)", "2025/26 (m)", "Change", "Rank a year ago"], rows.map(r => [r.name, fmt(r.prev, 1), fmt(r.cur, 1), sign((r.cur / r.prev - 1) * 100) + "%", r.rankPrev]));
+}
+</script>
+</body>
+</html>
