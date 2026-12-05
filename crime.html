@@ -55,6 +55,7 @@
 <main>
   <h1>Crime and Emergency Demand in England and Wales</h1>
   <p class="sub">Where is crime highest, what is it made of, and where might police and ambulance resources be needed? Built from published ONS, Home Office and NHS England figures (2025/26 to October 2026).</p>
+  <p class="small"><a href="methodology.html">Methodology, definitions, limitations and sources &rarr;</a></p>
 
   <div class="grid" id="stats"></div>
 
@@ -118,6 +119,19 @@
   <section class="card">
     <h2>Where do we need ambulances, and how should they intervene?</h2>
     <div class="grid" id="amb-stats"></div>
+    <h3>What these measurements are</h3>
+    <div style="overflow-x:auto">
+    <table>
+      <tr><th>Measure</th><th>What it counts</th><th>Unit and period</th><th>Benchmark</th></tr>
+      <tr><td><strong>Category 1 mean response</strong></td><td>Average time for an emergency response to arrive for life-threatening illness or injury, such as cardiac arrest.</td><td>Minutes:seconds. Monthly mean, England.</td><td>Standard: 7:00</td></tr>
+      <tr><td><strong>Category 2 mean response</strong></td><td>Average time for an emergency response to arrive for emergency calls, such as stroke.</td><td>Minutes:seconds. Monthly mean, England.</td><td>Standard: 18:00. Temporary 2025/26 target: 30:00</td></tr>
+      <tr><td><strong>Violence with injury</strong></td><td>Offences recorded by police where the victim was physically hurt: wounding, or assault causing injury. Not every case needs an ambulance.</td><td>Count of offences. England and Wales, year ending June 2026.</td><td>None</td></tr>
+      <tr><td><strong>Knife-enabled offences</strong></td><td>Offences where a knife or sharp instrument was used to injure, attempt to injure or threaten, including where one was believed to be present.</td><td>Count of offences. England and Wales, year ending June 2026.</td><td>None</td></tr>
+      <tr><td><strong>Hospital admissions: assault by a sharp object</strong></td><td>Patients admitted to hospital after being assaulted with a sharp object (provisional NHS data). Counts admissions, not people.</td><td>Count of admissions. England and Wales, year ending June 2026.</td><td>None</td></tr>
+      <tr><td><strong>Firearms offences and homicides</strong></td><td>Police-recorded offences involving a firearm, and homicides (murder, manslaughter and infanticide).</td><td>Counts. England and Wales, year ending June 2026.</td><td>None</td></tr>
+    </table>
+    </div>
+    <p class="small">A response time stops when the appropriate response arrives on scene. Lower is better; a mean hides the slowest calls. Definitions: NHS England and London Ambulance Service (response categories) and ONS (offence definitions). Full sources are on the <a href="methodology.html">methodology page</a>.</p>
     <p>Violence with injury is the crime category most likely to need an ambulance. Police recorded 508,721 such offences in the year to June 2026, and 3,218 hospital admissions were for assault by a sharp object. Regional ambulance response times are not included on this page; the national figures show the service is still slower than its life-threatening target. Knife crime is concentrated in a few forces (the Metropolitan Police, West Midlands and Greater Manchester account for 41%), which points to where injury demand is likely to be highest.</p>
     <label>Ambulance chart view
       <select id="amb-view">
@@ -137,35 +151,10 @@
     </ol>
   </section>
 
-  <section class="card caveat">
-    <h2>Limitations</h2>
-    <ul>
-      <li>Police recorded crime is affected by changes in recording practice and reporting rates, so it is a better measure of police activity than of true crime levels. The ONS says the Crime Survey for England and Wales is the better guide to long-term trends.</li>
-      <li>The force chart shows only two forces, not a league table. Treat small differences between forces with caution.</li>
-      <li>Rates per 1,000 residents can overstate crime in areas with many visitors or commuters, such as city centres.</li>
-      <li>This page uses published summary figures. It does not analyse the raw police.uk street-level files; the script below does that.</li>
-    </ul>
-  </section>
-
   <section class="card">
-    <h2>How I Built This</h2>
-    <ol>
-      <li><strong>Data:</strong> I collected published figures from ONS (Crime in England and Wales, year ending June 2026), the ONS Police Force Area data tables (year ending June 2026), and NHS England ambulance statistics. All numbers are in the <code>DATA</code> block of this page's source.</li>
-      <li><strong>Raw data:</strong> [Describe here how you used police.uk downloads with <code>process_police_uk.py</code>, e.g. which months and forces you included, what you cleaned.]</li>
-      <li><strong>AI-assisted build:</strong> I used an AI assistant to write the HTML and Chart.js code, then checked every figure against its source. Shares in the findings are calculated by code from the data.</li>
-      <li><strong>Deployment:</strong> Single file hosted free on GitHub Pages.</li>
-    </ol>
-  </section>
-
-  <section class="card">
-    <h2>Sources</h2>
-    <ul class="small">
-      <li>ONS, <a href="https://www.ons.gov.uk/peoplepopulationandcommunity/crimeandjustice/bulletins/crimeinenglandandwales/yearendingjune2026">Crime in England and Wales: year ending June 2026</a> (released 22 October 2026). Contains public sector information licensed under the Open Government Licence v3.0.</li>
-      <li>ONS, <a href="https://www.ons.gov.uk/peoplepopulationandcommunity/crimeandjustice/datasets/policeforceareadatatables">Crime in England and Wales: Police Force Area data tables, year ending June 2026</a> (Tables P1 and P3; released 22 October 2026). Source of all force-level and England vs Wales figures. Contains public sector information licensed under the Open Government Licence v3.0.</li>
-      
-      <li>NHS England, <a href="https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/11/20261112-AQI-Stats-Note-dgf7k.pdf">Ambulance Quality Indicators statistical note, 12 November 2026</a>, <a href="https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/06/20260611-AQI-Stats-Note-k58VJ.pdf">11 June 2026</a>, <a href="https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/08/20260813-AQI-Stats-Note-sd5eh.pdf">13 August 2026</a>, and <a href="https://nhsproviders.org/resources/nhs-activity-tracker-march-2026/ambulance-sector">NHS Providers activity tracker, March 2026</a>.</li>
-      <li>Raw data to explore further: <a href="https://data.police.uk/data/">data.police.uk</a> and <a href="https://www.ons.gov.uk/peoplepopulationandcommunity/crimeandjustice/datasets/policeforceareadatatables">ONS Police Force Area data tables</a>.</li>
-    </ul>
+    <h2>Methodology, definitions and sources</h2>
+    <p>How the figures were collected and calculated, what each measure means, the limitations, and all sources are on a separate page.</p>
+    <p><a href="methodology.html">Read the methodology and sources &rarr;</a></p>
   </section>
 </main>
 
@@ -225,10 +214,10 @@ document.getElementById("stats").innerHTML = [
 ].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
 
 document.getElementById("amb-stats").innerHTML = [
-  [DATA.c1MeanOct2026, `Category 1 mean response, England, Oct 2026 (standard ${DATA.c1Standard})`],
-  [DATA.c2MeanFeb2026, `Category 2 mean response, Feb 2026 (temporary target ${DATA.c2TempTarget}; standard ${DATA.c2Standard})`],
-  [fmt(DATA.violenceInjury), "Violence with injury offences (YE Jun 2026)"],
-  [fmt(DATA.sharpAdmissions), "Hospital admissions: assault by sharp object"]
+  [DATA.c1MeanOct2026, `Category 1 mean response, England, Oct 2026 (minutes:seconds; standard ${DATA.c1Standard})`],
+  [DATA.c2MeanFeb2026, `Category 2 mean response, England, Feb 2026 (minutes:seconds; temporary target ${DATA.c2TempTarget}; standard ${DATA.c2Standard})`],
+  [fmt(DATA.violenceInjury), "Violence with injury: offences recorded by police (count, YE Jun 2026)"],
+  [fmt(DATA.sharpAdmissions), "Hospital admissions for assault by a sharp object (count, YE Jun 2026)"]
 ].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
 
 // England vs Wales helpers
